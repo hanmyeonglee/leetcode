@@ -11,7 +11,11 @@ prepare:
 		echo "Usage: make prepare <leetcode-url>"; \
 		exit 1; \
 	fi; \
-	name=$$(echo "$$url" | sed -E 's|[?#].*$$||; s|/+$$||; s|.*/problems/([^/]+).*|\1|; s|.*/||'); \
+	name=$$(printf '%s\n' "$$url" | sed -nE 's|^https://leetcode\.com/problems/([a-zA-Z0-9-]+)([/?#].*)?$$|\1|p'); \
+	if [ -z "$$name" ]; then \
+		echo "Error: Invalid LeetCode URL '$$url' (expected https://leetcode.com/problems/<problem-name>/...)"; \
+		exit 1; \
+	fi; \
 	file="$${name}.go"; \
 	if [ -e "$$file" ]; then \
 		echo "Error: $$file already exists."; \
