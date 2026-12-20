@@ -1,4 +1,4 @@
-GO_FILES := $(filter-out sample.go,$(wildcard *.go))
+GO_FILES := $(filter-out sample.go,$(wildcard *.go problems/*/*.go))
 
 .PHONY: prepare run git $(GO_FILES)
 
@@ -17,8 +17,15 @@ prepare:
 		exit 1; \
 	fi; \
 	file="$${name}.go"; \
+	first=$$(printf '%s' "$$name" | cut -c1 | tr '[:upper:]' '[:lower:]'); \
+	case "$$first" in [0-9]) prefix="0-9";; *) prefix="$$first";; esac; \
+	archived="problems/$$prefix/$$file"; \
 	if [ -e "$$file" ]; then \
 		echo "Error: $$file already exists."; \
+		exit 1; \
+	fi; \
+	if [ -e "$$archived" ]; then \
+		echo "Error: $$archived already exists."; \
 		exit 1; \
 	fi; \
 	cp sample.go "$$file"; \
@@ -60,9 +67,21 @@ git:
 		echo "Error: File '$$file' does not exist."; \
 		exit 1; \
 	fi; \
-	gofmt -s -w "$$file" && \
-	go vet "$$file" && \
+	gofmt -s -w "$$file" || exit 1; \
+	go vet "$$file" || exit 1; \
 	name=$$(basename "$$file" .go); \
+	first=$$(printf '%s' "$$name" | cut -c1 | tr '[:upper:]' '[:lower:]'); \
+	case "$$first" in [0-9]) prefix="0-9";; *) prefix="$$first";; esac; \
+	target="problems/$$prefix/$${name}.go"; \
+	if [ "$$file" != "$$target" ]; then \
+		if [ -e "$$target" ]; then \
+			echo "Error: $$target already exists."; \
+			exit 1; \
+		fi; \
+		mkdir -p "problems/$$prefix" || exit 1; \
+		mv "$$file" "$$target" || exit 1; \
+		file="$$target"; \
+	fi; \
 	msg="solve https://leetcode.com/problems/$$name"; \
 	git add "$$file" && \
 	git commit -m "$$msg" && \
